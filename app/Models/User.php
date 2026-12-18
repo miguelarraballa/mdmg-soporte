@@ -45,6 +45,13 @@ class User extends Authenticatable implements FilamentUser
     {
         // Borrar los tickets uno a uno para que también se eliminen sus adjuntos.
         static::deleting(fn (User $user) => $user->tickets()->get()->each->delete());
+
+        // Un administrador nuevo empieza con todos los tickets existentes como leídos.
+        static::saved(function (User $user) {
+            if ($user->esAdmin() && ($user->wasRecentlyCreated || $user->wasChanged('rol'))) {
+                TicketLectura::marcarTodoLeidoPor($user);
+            }
+        });
     }
 
     public function canAccessPanel(Panel $panel): bool

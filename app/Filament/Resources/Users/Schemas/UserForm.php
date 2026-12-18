@@ -5,12 +5,12 @@ namespace App\Filament\Resources\Users\Schemas;
 use App\Enums\Rol;
 use App\Services\SlackService;
 use Filament\Actions\Action;
-use Filament\Notifications\Notification;
 use Filament\Forms\Components\Select;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 use Throwable;
@@ -60,7 +60,7 @@ class UserForm
                     ->validationMessages(['regex' => 'Debe ser un ID de miembro de Slack (por ejemplo U0123ABCD).'])
                     ->dehydrateStateUsing(fn (?string $state) => filled($state) ? Str::upper(trim($state)) : null)
                     ->helperText('Opcional. Los avisos de sus tickets se le enviarán también por mensaje directo de Slack. '
-                        . 'En Slack: su perfil → ⋮ → «Copiar ID de miembro», o usa «Buscar por email».')
+                        .'En Slack: su perfil → ⋮ → «Copiar ID de miembro», o usa «Buscar por email».')
                     ->hintAction(
                         Action::make('buscar_slack')
                             ->label('Buscar por email')

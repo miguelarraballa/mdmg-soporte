@@ -16,6 +16,7 @@ class ViewTicket extends ViewRecord
     public function mount(int|string $record): void
     {
         parent::mount($record);
+        $this->record->marcarLeidoPor(auth()->user());
         $this->record->load(['estado', 'prioridad', 'mensajes']);
     }
 

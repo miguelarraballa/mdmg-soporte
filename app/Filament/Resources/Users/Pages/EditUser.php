@@ -29,7 +29,7 @@ class EditUser extends EditRecord
                     try {
                         SlackService::mensajeDirecto(
                             $this->record->slack_user_id,
-                            '*' . SlackMensaje::escapar(config('app.name')) . '* · Mensaje de prueba: a partir de ahora recibirás aquí los avisos de tus tickets de soporte.',
+                            '*'.SlackMensaje::escapar(config('app.name')).'* · Mensaje de prueba: a partir de ahora recibirás aquí los avisos de tus tickets de soporte.',
                         );
 
                         Notification::make()->title('Mensaje de prueba enviado a Slack')->success()->send();
@@ -45,7 +45,6 @@ class EditUser extends EditRecord
             DeleteAction::make(),
         ];
     }
-
 
     protected function getRedirectUrl(): string
     {

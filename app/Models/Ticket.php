@@ -89,6 +89,65 @@ class Ticket extends Model
         ])->filter()->implode(' - ');
     }
 
+    public function lecturas(): HasMany
+    {
+        return $this->hasMany(TicketLectura::class);
+    }
+
+    /**
+     * Tickets con mensajes de otros que el usuario aún no ha visto.
+     */
+    public function scopeNoLeidosPor(Builder $query, User $user): Builder
+    {
+        return $query->whereHas('mensajes', fn (Builder $query) => self::mensajesNoLeidos($query, $user));
+    }
+
+    /**
+     * Añade el atributo booleano `no_leido` a cada ticket, para resaltarlo en los listados.
+     */
+    public function scopeConEstadoLectura(Builder $query, User $user): Builder
+    {
+        return $query->withExists(['mensajes as no_leido' => fn (Builder $query) => self::mensajesNoLeidos($query, $user)]);
+    }
+
+    /**
+     * Mensajes de otros (o del sistema) posteriores al último que vio el usuario.
+     */
+    private static function mensajesNoLeidos(Builder $query, User $user): Builder
+    {
+        return $query
+            ->reorder()
+            ->where(fn (Builder $query) => $query
+                ->whereNull('ticket_mensajes.user_id')
+                ->orWhere('ticket_mensajes.user_id', '<>', $user->id))
+            ->whereRaw(
+                'ticket_mensajes.id > COALESCE((SELECT ticket_lecturas.ultimo_mensaje_id FROM ticket_lecturas'
+                .' WHERE ticket_lecturas.ticket_id = ticket_mensajes.ticket_id AND ticket_lecturas.user_id = ?), 0)',
+                [$user->id],
+            );
+    }
+
+    public function estaNoLeidoPor(User $user): bool
+    {
+        return self::query()->whereKey($this->id)->noLeidosPor($user)->exists();
+    }
+
+    /**
+     * Da por vistos todos los mensajes actuales del ticket (al abrir su detalle).
+     */
+    public function marcarLeidoPor(User $user): void
+    {
+        $ultimoMensajeId = (int) TicketMensaje::where('ticket_id', $this->id)->max('id');
+
+        $lectura = $this->lecturas()->firstOrNew(['user_id' => $user->id]);
+
+        if ($lectura->exists && $lectura->ultimo_mensaje_id >= $ultimoMensajeId) {
+            return;
+        }
+
+        $lectura->fill(['ultimo_mensaje_id' => $ultimoMensajeId, 'leido_en' => now()])->save();
+    }
+
     public function scopeAbiertos(Builder $query): Builder
     {
         return $query->whereHas('estado', fn ($q) => $q->where('es_cierre', false));

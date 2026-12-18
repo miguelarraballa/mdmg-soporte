@@ -37,6 +37,7 @@ abstract class ResponderTicketPage extends Page
 
         abort_unless(static::getResource()::canView($this->getRecord()), 403);
 
+        $this->record->marcarLeidoPor(auth()->user());
         $this->record->load('mensajes.autor');
         $this->form->fill();
         $this->rememberData();
@@ -49,7 +50,7 @@ abstract class ResponderTicketPage extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return 'Responder: ' . $this->record->asunto;
+        return 'Responder: '.$this->record->asunto;
     }
 
     public function getBreadcrumb(): string

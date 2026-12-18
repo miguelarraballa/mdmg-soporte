@@ -11,6 +11,8 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -22,21 +24,30 @@ class TicketsTable
     public static function configure(Table $table): Table
     {
         return $table
+            // `no_leido`: tiene mensajes que el usuario aún no ha visto (se resaltan en negrita).
+            ->modifyQueryUsing(fn (Builder $query) => $query->conEstadoLectura(auth()->user()))
+            ->recordClasses(fn (Ticket $record) => $record->no_leido ? 'tk-fila-no-leida' : null)
             ->columns([
                 TextColumn::make('id')
                     ->label('#')
                     ->formatStateUsing(fn (Ticket $record) => $record->numero())
+                    ->weight(fn (Ticket $record) => $record->no_leido ? FontWeight::Bold : null)
                     // Permite buscar por "000015" o "15".
                     ->searchable(query: fn (Builder $query, string $search) => $query->where('tickets.id', (int) ltrim($search, '0#')))
                     ->sortable(),
                 TextColumn::make('cliente.name')
                     ->label('Cliente')
+                    ->weight(fn (Ticket $record) => $record->no_leido ? FontWeight::Bold : null)
                     ->description(fn ($record) => $record->cliente?->email)
                     ->searchable(['name', 'email'])
                     ->sortable(),
                 TextColumn::make('asunto')
                     ->searchable()
-                    ->limit(50),
+                    ->limit(50)
+                    ->weight(fn (Ticket $record) => $record->no_leido ? FontWeight::Bold : null)
+                    ->icon(fn (Ticket $record) => $record->no_leido ? Heroicon::Envelope : null)
+                    ->iconColor('primary')
+                    ->tooltip(fn (Ticket $record) => $record->no_leido ? 'Tiene mensajes sin leer' : null),
                 TextColumn::make('servicio.nombre')
                     ->label('Servicio')
                     ->sortable()
@@ -67,6 +78,9 @@ class TicketsTable
                     ->label('Solo abiertos')
                     ->query(fn (Builder $query) => $query->abiertos())
                     ->default(),
+                Filter::make('no_leidos')
+                    ->label('Solo no leídos')
+                    ->query(fn (Builder $query) => $query->noLeidosPor(auth()->user())),
                 SelectFilter::make('servicio_id')
                     ->label('Servicio')
                     ->options(fn () => Servicio::orderBy('nombre')->pluck('nombre', 'id')),

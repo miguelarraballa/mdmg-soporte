@@ -4,9 +4,9 @@ namespace App\Filament\Resources\Users\Tables;
 
 use App\Enums\Rol;
 use App\Models\User;
+use App\Services\SlackService;
 use App\Services\UsuarioService;
 use Filament\Actions\Action;
-use App\Services\SlackService;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;

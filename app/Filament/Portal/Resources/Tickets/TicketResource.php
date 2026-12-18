@@ -21,8 +21,10 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,6 +47,26 @@ class TicketResource extends Resource
     protected static ?string $pluralModelLabel = 'mis tickets';
 
     protected static ?string $slug = 'tickets';
+
+    /**
+     * Tickets con mensajes sin leer.
+     */
+    public static function getNavigationBadge(): ?string
+    {
+        $noLeidos = Ticket::where('user_id', auth()->id())->noLeidosPor(auth()->user())->count();
+
+        return $noLeidos ? (string) $noLeidos : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Tickets con mensajes sin leer';
+    }
 
     public static function getEloquentQuery(): Builder
     {
@@ -144,16 +166,24 @@ class TicketResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            // `no_leido`: tiene mensajes que el cliente aún no ha visto (se resaltan en negrita).
+            ->modifyQueryUsing(fn (Builder $query) => $query->conEstadoLectura(auth()->user()))
+            ->recordClasses(fn (Ticket $record) => $record->no_leido ? 'tk-fila-no-leida' : null)
             ->columns([
                 TextColumn::make('id')
                     ->label('#')
                     ->formatStateUsing(fn (Ticket $record) => $record->numero())
+                    ->weight(fn (Ticket $record) => $record->no_leido ? FontWeight::Bold : null)
                     // Permite buscar por "000015" o "15".
                     ->searchable(query: fn (Builder $query, string $search) => $query->where('tickets.id', (int) ltrim($search, '0#')))
                     ->sortable(),
                 TextColumn::make('asunto')
                     ->searchable()
-                    ->limit(60),
+                    ->limit(60)
+                    ->weight(fn (Ticket $record) => $record->no_leido ? FontWeight::Bold : null)
+                    ->icon(fn (Ticket $record) => $record->no_leido ? Heroicon::Envelope : null)
+                    ->iconColor('primary')
+                    ->tooltip(fn (Ticket $record) => $record->no_leido ? 'Tienes mensajes sin leer' : null),
                 TextColumn::make('servicio.nombre')
                     ->label('Servicio')
                     ->placeholder('—'),
@@ -169,6 +199,11 @@ class TicketResource extends Resource
                     ->label('Última actividad')
                     ->dateTime('d-m-Y H:i')
                     ->sortable(),
+            ])
+            ->filters([
+                Filter::make('no_leidos')
+                    ->label('Solo no leídos')
+                    ->query(fn (Builder $query) => $query->noLeidosPor(auth()->user())),
             ])
             ->recordActions([
                 ViewAction::make(),

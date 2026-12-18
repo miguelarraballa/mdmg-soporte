@@ -90,4 +90,9 @@
     :where(.dark) .tk-msg--soporte :is(.tk-msg__autor, .tk-msg__fecha) { color: #000; }
     :where(.dark) .tk-msg--soporte .tk-msg__rol { background: #000; color: #fff; }
     :where(.dark) .tk-msg--soporte .tk-msg__ultimo { color: #000; border-color: #000; }
+
+    /* Listados de tickets: filas con mensajes sin leer */
+    .fi-ta-row.tk-fila-no-leida { background: color-mix(in oklab, var(--primary-500) 7%, transparent); }
+    .fi-ta-row.tk-fila-no-leida > td:first-child { box-shadow: inset 3px 0 0 var(--primary-500); }
+    :where(.dark) .fi-ta-row.tk-fila-no-leida { background: color-mix(in oklab, var(--primary-500) 12%, transparent); }
 </style>

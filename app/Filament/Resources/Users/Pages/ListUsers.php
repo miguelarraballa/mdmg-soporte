@@ -31,9 +31,9 @@ class ListUsers extends ListRecords
                 ->schema([
                     Text::make(new HtmlString(
                         'El archivo debe tener una fila de cabecera con las columnas <strong>nombre</strong> y <strong>email</strong>, '
-                        . 'y opcionalmente <strong>rol</strong> (<code>admin</code> o <code>cliente</code>; por defecto, cliente) '
-                        . 'y <strong>slack_id</strong> (ID de miembro de Slack del cliente, U0123ABCD; solo para clientes). '
-                        . 'Separador: coma o punto y coma. Las filas con errores se omiten y se informa de ellas.'
+                        .'y opcionalmente <strong>rol</strong> (<code>admin</code> o <code>cliente</code>; por defecto, cliente) '
+                        .'y <strong>slack_id</strong> (ID de miembro de Slack del cliente, U0123ABCD; solo para clientes). '
+                        .'Separador: coma o punto y coma. Las filas con errores se omiten y se informa de ellas.'
                     )),
                     FileUpload::make('archivo')
                         ->label('Archivo CSV')
@@ -60,16 +60,16 @@ class ListUsers extends ListRecords
                     }
 
                     $errores = collect($resultado['errores'])
-                        ->map(fn ($error, $linea) => "Línea {$linea}: " . e($error))
+                        ->map(fn ($error, $linea) => "Línea {$linea}: ".e($error))
                         ->take(10)
                         ->implode('<br>');
 
                     if (count($resultado['errores']) > 10) {
-                        $errores .= '<br>… y ' . (count($resultado['errores']) - 10) . ' errores más.';
+                        $errores .= '<br>… y '.(count($resultado['errores']) - 10).' errores más.';
                     }
 
                     Notification::make()
-                        ->title("Usuarios creados: {$resultado['creados']}" . ($resultado['slack_vinculados'] ? " · con Slack: {$resultado['slack_vinculados']}" : ''))
+                        ->title("Usuarios creados: {$resultado['creados']}".($resultado['slack_vinculados'] ? " · con Slack: {$resultado['slack_vinculados']}" : ''))
                         ->body(filled($errores) ? new HtmlString("Filas omitidas:<br>{$errores}") : null)
                         ->status(match (true) {
                             empty($resultado['errores']) => 'success',
@@ -87,8 +87,8 @@ class ListUsers extends ListRecords
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel('Cerrar')
                 ->schema([
-                    Text::make(new HtmlString('<pre style="font-size:0.8125rem;white-space:pre-wrap;word-break:break-all">nombre,email,rol,slack_id' . "\n" . 'Ana García,ana@example.com,cliente,U0123ABCD' . "\n" . 'Luis Pérez,luis@example.com,cliente,' . "\n" . 'Marta Ruiz,marta@example.com,admin,</pre>'
-                        . '<p style="font-size:0.8125rem">Las columnas <strong>rol</strong> y <strong>slack_id</strong> son opcionales; pueden omitirse o dejarse vacías. Sin slack_id, se puede buscar a cada cliente en Slack por su email.</p>')),
+                    Text::make(new HtmlString('<pre style="font-size:0.8125rem;white-space:pre-wrap;word-break:break-all">nombre,email,rol,slack_id'."\n".'Ana García,ana@example.com,cliente,U0123ABCD'."\n".'Luis Pérez,luis@example.com,cliente,'."\n".'Marta Ruiz,marta@example.com,admin,</pre>'
+                        .'<p style="font-size:0.8125rem">Las columnas <strong>rol</strong> y <strong>slack_id</strong> son opcionales; pueden omitirse o dejarse vacías. Sin slack_id, se puede buscar a cada cliente en Slack por su email.</p>')),
                 ]),
             CreateAction::make(),
         ];

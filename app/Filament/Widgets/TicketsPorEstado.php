@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Filament\Resources\Tickets\TicketResource;
+use App\Models\Ticket;
 use App\Models\TicketEstado;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -19,6 +20,38 @@ class TicketsPorEstado extends StatsOverviewWidget
     protected ?string $pollingInterval = '300s';
 
     protected function getStats(): array
+    {
+        return [$this->statNoLeidos(), ...$this->statsPorEstado()];
+    }
+
+    /**
+     * Tickets con mensajes que el administrador conectado aún no ha visto.
+     */
+    private function statNoLeidos(): Stat
+    {
+        $noLeidos = Ticket::noLeidosPor(auth()->user())->count();
+
+        return Stat::make('No leídos', $noLeidos)
+            ->color($noLeidos ? 'danger' : 'gray')
+            ->icon('heroicon-o-envelope')
+            ->description(match ($noLeidos) {
+                0 => 'Estás al día',
+                1 => '1 ticket con mensajes nuevos',
+                default => "{$noLeidos} tickets con mensajes nuevos",
+            })
+            ->descriptionIcon($noLeidos ? 'heroicon-m-bell-alert' : 'heroicon-m-check-circle')
+            ->url(TicketResource::getUrl('index', [
+                'filters' => [
+                    'abiertos' => ['isActive' => '0'],
+                    'no_leidos' => ['isActive' => '1'],
+                ],
+            ]));
+    }
+
+    /**
+     * @return array<int, Stat>
+     */
+    private function statsPorEstado(): array
     {
         return TicketEstado::query()
             ->where('activo', true)
